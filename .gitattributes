@@ -1,0 +1,9 @@
+# The page builder and the texts kit compare files byte for byte: the same line endings on every computer.
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.xml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf

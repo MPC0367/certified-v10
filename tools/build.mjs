@@ -4,13 +4,17 @@
    Run from the repo root:  node tools/build.mjs */
 import fs from "node:fs";
 import path from "node:path";
+import { over, overDict, overPage, readOverlay } from "../cms/kit/overlay.mjs";
+import { OVERLAY, runLines, withWords } from "../cms/site.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
 const BASE = "/certified-v10/";
 const ORIGIN = "https://mpc0367.github.io";
-const BUILD = process.env.BUILD_TAG || "Build R38 · 5 Nov 2026";
+const BUILD = process.env.BUILD_TAG || "Build R39 · 26 Dec 2026";
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const write = (p, s) => { const f = path.join(ROOT, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
+/* the words typed in SPINE for texts that live in this file and in site-src.js (cms/README.md): laid over what the code says */
+const WORDS = readOverlay(path.join(ROOT, OVERLAY));
+const write = (p, s) => { const f = path.join(ROOT, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, p.endsWith(".html") ? overPage(s, WORDS, "en") : s); };
 const json = (p) => JSON.parse(read(p));
 
 const { artists, mc, group } = json("data/artists.json");
@@ -19,6 +23,9 @@ const { events, updated: scheduleUpdated } = json("data/events.json");
 const merch = json("data/merch.json");
 const intake = json("data/intake.json");
 const home = read("index.html");
+const siteSrc = withWords(read("tools/site-src.js"), WORDS);
+/* a line the page script writes itself, for the moment before it runs */
+const RUN = runLines(siteSrc), run = (name) => h(RUN.get(name)[0].words);
 
 /* ---------- shared assets from the homepage ---------- */
 const homeCSS = home.match(/<style>\n([\s\S]*?)\n<\/style>\n<noscript>/)[1];
@@ -66,7 +73,7 @@ const TH = {
   "st.lede": "เซ็ตเต็มจากช่องทางการของ Certified V10 — บันทึกสดที่ After Sun Studio และ Wingstop Rave กดเล่นเพื่อดูที่นี่ หรือเปิดบน YouTube",
   "st.yt": "ดูบน YouTube ↗︎", "st.play": "เล่นเซ็ต", "st.recorded": "บันทึกเมื่อ", "st.bandT1": "ชอบสิ่งที่ได้ยินไหม?", "st.bandT2": "จองยูนิตนี้",
   "ev.label": "อีเวนต์", "ev.t1": "งานถัดไป", "ev.t2": "และงานที่ผ่านมา", "ev.lede": "ทุกงานที่ Certified ขึ้นเล่น — วันที่ สถานที่ และลิงก์บัตรจากผู้จัดโดยตรง งานที่ผ่านมาเก็บไว้พร้อมเซ็ตที่บันทึกไว้",
-  "ev.up": "เร็ว ๆ นี้", "ev.past": "งานที่ผ่านมา", "ev.none": "ยังไม่มีงานที่ประกาศ — ติดตาม @certified_v10",
+  "ev.up": "เร็ว ๆ นี้", "ev.past": "งานที่ผ่านมา", "ev.none": "ยังไม่มีงานที่ประกาศ — ติดตาม @certified_v10", "ev.nonePast": "ยังไม่มีงานที่ประกาศ — ติดตาม @certified_v10",
   "ev.k.date": "วันที่", "ev.k.time": "เวลา", "ev.k.venue": "สถานที่", "ev.k.by": "ผู้จัด", "ev.k.head": "เฮดไลเนอร์", "ev.k.lineup": "ไลน์อัพ", "ev.k.unit": "จากยูนิต", "ev.k.tickets": "บัตร",
   "ev.tickets": "ซื้อบัตรที่ {p}", "ev.book": "จองยูนิตสำหรับงานของคุณ", "ev.sets": "เซ็ตที่บันทึกจากงานนี้", "ev.setTimes": "ยังไม่ประกาศเวลาเซ็ตของแต่ละคน",
   "bk.label": "จองดีเจ", "bk.t1": "เล่าเรื่องงาน", "bk.t2": "ของคุณให้เราฟัง",
@@ -103,8 +110,13 @@ const TH = {
   "st.latest": "เซ็ตล่าสุด", "st.muted": "ตัวอย่างแบบปิดเสียงในคุณภาพสูงสุด — กด “เล่นพร้อมเสียง” เพื่อฟัง", "st.sound": "เล่นพร้อมเสียง", "st.now": "กำลังเล่น",
   "bk.type": "ประเภทการจอง", "ev.bkk": "กรุงเทพฯ", "ev.thai": "ประเทศไทย", "ev.tz": "เวลากรุงเทพฯ GMT+7",
   "ar.confirmed": "ยืนยันแล้ว", "ev.credit": "อาร์ตเวิร์กทางการ — จาก @certified_v10",
-  "lost.t1": "หลง", "lost.t2": "ทางแล้ว", "lost.d": "ไม่พบหน้านี้ ลองเริ่มจากหน้าแรก หรือดูไลน์อัพ",
+  "lost.label": "หน้าแรก", "lost.t1": "หลง", "lost.t2": "ทางแล้ว", "lost.d": "ไม่พบหน้านี้ ลองเริ่มจากหน้าแรก หรือดูไลน์อัพ",
 };
+/* SPINE's preview of a page (cms/kit/preview.js) loads only when the page is opened as ?spine-preview=1, inside SPINE */
+const LOADER = `<script data-spine-loader>if(/[?&]spine-preview=1(&|$)/.test(location.search))document.write('<script src="${BASE}cms/spine-preview.js"><\\/script><script src="${BASE}cms/kit/preview.js"><\\/script>')</script>`;
+/* the photographs SPINE may replace carry data-pic="pic.<id>" (cms/site.mjs PICTURES) */
+const POSTER_PIC = { "wicked-sessions-2026": "poster-wicked-sessions", "certified-x-wingstop-vol-2": "poster-wingstop-vol-2" };
+const posterPic = (e) => POSTER_PIC[e.slug] ? ` data-pic="pic.${POSTER_PIC[e.slug]}"` : "";
 events.forEach(evKeys);
 TH["ar.upd"] = "อัปเดตตารางเมื่อ " + longDateTH(scheduleUpdated) + ".";
 
@@ -112,10 +124,13 @@ TH["ar.upd"] = "อัปเดตตารางเมื่อ " + longDateTH(
 function head({ title, desc, pathRel, image, ld = [], noindex = false }) {
   const can = url(pathRel);
   const img = image ? (image.startsWith("http") ? image : url(image)) : url("img/og.jpg");
+  const seo = `seo.${pathRel.replace(/\/$/, "")}.`;
+  title = over(WORDS, seo + "title", "en", title); desc = over(WORDS, seo + "description", "en", desc);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+${LOADER}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${h(title)}</title>
 <meta name="description" content="${h(desc)}">
@@ -275,7 +290,7 @@ function videoCard(v, { level = 2, showBy = true } = {}) {
 }
 function eventCard(e) {
   evKeys(e);
-  const poster = e.poster ? `<img class="ecard__thumb" src="${BASE}${e.poster.src}" alt="" width="64" height="80" loading="lazy">` : "";
+  const poster = e.poster ? `<img class="ecard__thumb"${posterPic(e)} src="${BASE}${e.poster.src}" alt="" width="64" height="80" loading="lazy">` : "";
   const state = evEnd(e) > NOW ? "upcoming" : "past";
   return `<li class="ecard" data-start="${h(e.start)}"${e.allDay ? " data-allday" : ""}${e.endDate ? ` data-end="${h(e.endDate)}T00:00:00+07:00"` : ""}>
         <p class="ecard__date"><span class="ecard__day">${dayNum(e.start)}</span><span class="ecard__mon meta" data-i18n="ev.mon.${e.slug}">${monYr(e.start)}</span></p>
@@ -283,7 +298,7 @@ function eventCard(e) {
           <h3 class="ecard__title"><a href="${BASE}events/${e.slug}/">${h(e.title)}</a></h3>
           <p class="ecard__meta meta"><span data-i18n="ev.date.${e.slug}">${h(e.dateText.en)}</span> · ${h(e.venue)} · ${cityHTML(e.city)}</p>
         </div>
-        <div class="ecard__side"><span class="tag ${state === "past" ? "tag--muted" : "tag--red"}" data-state>${state === "past" ? "Past" : "Upcoming"}</span>${poster}</div>
+        <div class="ecard__side"><span class="tag ${state === "past" ? "tag--muted" : "tag--red"}" data-state>${run(state === "past" ? "past" : "upcoming")}</span>${poster}</div>
       </li>`;
 }
 const personLD = (a) => ({
@@ -327,7 +342,7 @@ for (const a of artists) {
     </p>
   </div>
   <figure class="artist__photo">
-    <img src="${BASE}${a.photo}" alt="${a.name} — studio portrait" width="900" height="1125" fetchpriority="high">
+    <img data-pic="pic.${a.id}" src="${BASE}${a.photo}" alt="${a.name} — studio portrait" width="900" height="1125" fetchpriority="high">
     <figcaption class="meta">FILE ${a.no} — ${a.name}</figcaption>
   </figure>
 </section>
@@ -364,7 +379,7 @@ for (const a of artists) {
     </div>
     <div>
       <ul class="slist" id="slist">
-${confirmed.map((e) => `        <li class="slist__row"><p class="slist__date" data-i18n="ev.date.${e.slug}">${h(e.dateText.en)}</p><div><p class="slist__venue"><a href="${BASE}events/${e.slug}/">${h(e.title)}</a></p><p class="slist__time meta">${h(e.venue)}</p></div><span class="tag tag--red">Confirmed</span></li>`).join("\n") || '        <li class="sched__empty">No dates announced yet.</li>'}
+${confirmed.map((e) => `        <li class="slist__row"><p class="slist__date" data-i18n="ev.date.${e.slug}">${h(e.dateText.en)}</p><div><p class="slist__venue"><a href="${BASE}events/${e.slug}/">${h(e.title)}</a></p><p class="slist__time meta">${h(e.venue)}</p></div><span class="tag tag--red">${run("confirmed")}</span></li>`).join("\n") || `        <li class="sched__empty">${run("noDates")}</li>`}
       </ul>
       <p class="sched__note meta"><span data-i18n="ar.posterCap">The poster is drawn from this list, so the two always match.</span> <span data-i18n="ar.upd">Schedule updated ${h(longDate(scheduleUpdated))}.</span></p>
     </div>
@@ -483,7 +498,7 @@ function setLead(v) {
       </button>
       <div class="setlead__ctrl" id="lead-ctrl" hidden>
         <button class="setlead__btn setlead__btn--sound" type="button" id="lead-sound"><span data-i18n="st.sound">Play with sound</span></button>
-        <button class="setlead__btn" type="button" id="lead-pause" aria-pressed="false">Pause</button>
+        <button class="setlead__btn" type="button" id="lead-pause" aria-pressed="false">${run("pause")}</button>
       </div>
     </div>
     <p class="setlead__kicker meta"><span class="setlead__dot" aria-hidden="true"></span><span id="lead-k-latest" data-i18n="st.latest">Latest set</span><span id="lead-k-now" data-i18n="st.now" hidden>Now playing</span></p>
@@ -518,7 +533,7 @@ write("events/index.html", page({
   <ul class="elist" id="events-past">
       ${past.map(eventCard).join("\n      ")}
   </ul>
-  <p class="elist__empty meta"${past.length ? " hidden" : ""} data-i18n="ev.none">No events yet.</p>
+  <p class="elist__empty meta"${past.length ? " hidden" : ""} data-i18n="ev.nonePast">No events yet.</p>
 </section>`,
 }));
 
@@ -574,7 +589,7 @@ ${rows.map(([k, en, v]) => `        <div class="shows__row"><dt class="meta" dat
         <a class="btn btn--big" href="${BASE}booking/"><span data-i18n="ev.book">Book the unit for your event</span><em aria-hidden="true">→</em></a>
       </div>
     </div>
-    ${e.poster ? `<figure class="event__poster" data-rev><img src="${BASE}${e.poster.src}" alt="Official poster — ${h(e.title)}, ${h(e.dateText.en)}, ${h(e.venue)}" width="${e.poster.w}" height="${e.poster.h}"><figcaption class="meta"${e.poster.credit === "Official artwork — via @certified_v10" ? ' data-i18n="ev.credit"' : ""}>${h(e.poster.credit)}</figcaption></figure>` : ""}
+    ${e.poster ? `<figure class="event__poster" data-rev><img${posterPic(e)} src="${BASE}${e.poster.src}" alt="Official poster — ${h(e.title)}, ${h(e.dateText.en)}, ${h(e.venue)}" width="${e.poster.w}" height="${e.poster.h}"><figcaption class="meta"${e.poster.credit === "Official artwork — via @certified_v10" ? ' data-i18n="ev.credit"' : ""}>${h(e.poster.credit)}</figcaption></figure>` : ""}
   </div>
 </section>
 ${evSets.length ? `<section class="block" aria-labelledby="evsets-h">
@@ -709,7 +724,7 @@ write("internships/index.html", page({
 </section>
 <section class="block block--tight">
   <div class="intake" id="intake" aria-live="polite">
-    <div><p class="intake__state" id="intake-state">Applications are closed</p><p class="intake__d" id="intake-d">Applications are currently closed. Follow CERTIFIED for the next intake.</p></div>
+    <div><p class="intake__state" id="intake-state">${run("intakeClosed")}</p><p class="intake__d" id="intake-d">${run("intakeClosedD")}</p></div>
     <div class="ctas">
       <a class="btn btn--fill" id="intake-apply" href="${h(intake.apply)}" hidden><span data-i18n="in.apply">Apply for this intake</span><em aria-hidden="true">↗︎</em></a>
       <a class="btn" href="https://www.instagram.com/certified_v10/" target="_blank" rel="noopener"><span data-i18n="in.follow">Follow on Instagram</span><em aria-hidden="true">↗︎</em></a>
@@ -886,7 +901,7 @@ write("404.html", page({
   headOpts: { title: "Page not found | CERTIFIED V10", desc: "This page does not exist.", pathRel: "404.html", noindex: true },
   main: `
 <section class="lost">
-  ${secHead("404", "pg.home", "Off the map", "p")}
+  ${secHead("404", "lost.label", "Off the map", "p")}
   ${title2("phead__title", "lost.t1", "Off the", "lost.t2", "map.")}
   <p class="phead__lede" data-i18n="lost.d">This page doesn't exist. Start from the homepage or the lineup.</p>
   <div class="ctas" style="margin-top:32px"><a class="btn btn--fill btn--big" href="${BASE}"><span data-i18n="pg.home">Home</span><em aria-hidden="true">→</em></a><a class="btn btn--big" href="${BASE}#lineup"><span data-i18n="nav.lineup">Lineup</span><em aria-hidden="true">→</em></a></div>
@@ -898,7 +913,7 @@ write("assets/site.css", "/* Generated by tools/build.mjs from index.html + tool
 /* which sets have a loudness map (tools/levels.mjs), so the page only asks for files that exist */
 const levelsDir = path.join(ROOT, "data/levels");
 const levelIds = fs.existsSync(levelsDir) ? fs.readdirSync(levelsDir).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)) : [];
-write("assets/site.js", "/* Generated by tools/build.mjs — edit tools/site-src.js and the Thai strings in tools/build.mjs. */\n" + homeTH + "\nObject.assign(window.CV_TH, " + JSON.stringify(TH) + ");\nwindow.CV_LEVELS = " + JSON.stringify(levelIds) + ";\n" + read("tools/site-src.js"));
+write("assets/site.js", "/* Generated by tools/build.mjs — edit tools/site-src.js and the Thai strings in tools/build.mjs. */\n" + homeTH + "\nObject.assign(window.CV_TH, " + JSON.stringify(overDict(TH, WORDS, "th")) + ");\nwindow.CV_LEVELS = " + JSON.stringify(levelIds) + ";\n" + siteSrc);
 
 /* ---------- sitemap ---------- */
 const paths = ["", "sets/", "events/", "booking/", "internships/", ...(MERCH_PH ? [] : ["merch/"]), ...artists.map((a) => `artists/${a.id}/`), ...events.map((e) => `events/${e.slug}/`)];

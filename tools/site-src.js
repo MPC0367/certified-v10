@@ -897,6 +897,9 @@
     revEls.forEach(function (el) { io.observe(el); });
   } else revEls.forEach(function (el) { el.classList.add("is-in"); });
 
+  /* SPINE's preview asks for a language this way, as on the homepage (cms/spine-preview.js) */
+  window.__cvLang = function (l) { setLang(l, false); };
+
   /* ---------- boot ---------- */
   artistPage(); players(); eventsPage(); eventPage(); intake(); booking(); merchProduct();
   var saved = null; try { saved = localStorage.getItem("cv-lang"); } catch (e) {}

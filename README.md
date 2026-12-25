@@ -25,6 +25,10 @@ node tools/build.mjs
 
 Club dates on DJ schedules are sample data, labelled Demo, until a real booking calendar is connected. Booking enquiries are composed on the page and sent by the visitor through LINE or Instagram; the site itself stores nothing.
 
+## Texts and pictures in SPINE
+
+The words and ten of the photographs can be changed in SPINE, O2's back office, without touching this code. `cms/README.md` says how. After any change made here by hand, run `node cms/extract.mjs --write` as well, and pull first: SPINE may have published since.
+
 ## Where the content comes from
 
 - DJ bios: the descriptions on Certified's own YouTube channel (@certified_v10), quoted as such on each page.
@@ -35,6 +39,6 @@ Club dates on DJ schedules are sample data, labelled Demo, until a real booking 
 
 ## Rolling back
 
-Every release is one commit with its build number (R13 onwards) in the message and in the footer. To undo a release, revert its commit (`git revert <commit>`) and push; GitHub Pages redeploys in about a minute. The last homepage-only build is R26 (`40aab61`).
+Every release is one commit with its build number (R13 onwards) in the message and in the footer. To undo a release, revert its commit (`git revert <commit>`) and push; GitHub Pages redeploys in about a minute. From R39 on SPINE publishes here too, and a revert stops in conflicts once it has: `cms/README.md` has the ways back. The last homepage-only build is R26 (`40aab61`).
 
 Independent design study, not the collective's official site.
